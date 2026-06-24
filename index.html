@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="마더쿠폰">
+<meta name="theme-color" content="#2563eb">
+<title>마더수학 쿠폰북</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-light: #dbeafe;
+    --primary-bg: #eff6ff;
+    --green: #16a34a;
+    --green-light: #dcfce7;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-900: #111827;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-900);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .app { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .screen { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ── Topbar ── */
+  .topbar {
+    background: #fff;
+    padding: 12px 16px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--gray-200);
+    flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .topbar-icon {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--primary); display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .topbar-title { font-size: 16px; font-weight: 700; color: var(--gray-900); }
+  .topbar-sub { font-size: 12px; color: var(--gray-500); margin-top: 1px; }
+  .logout-btn {
+    padding: 6px 14px; border-radius: 20px; font-size: 13px;
+    border: 1px solid var(--gray-200); background: #fff; color: var(--gray-600);
+    cursor: pointer; font-weight: 500;
+  }
+
+  /* ── Scroll content ── */
+  .scroll-content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; }
+
+  /* ── Login Screen ── */
+  .login-bg {
+    flex: 1; overflow-y: auto;
+    background: linear-gradient(160deg, #eff6ff 0%, #fff 60%);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 40px 20px 40px;
+  }
+  .login-logo { text-align: center; margin-bottom: 32px; }
+  .login-logo-icon {
+    width: 72px; height: 72px; border-radius: 20px;
+    background: var(--primary); display: inline-flex; align-items: center;
+    justify-content: center; font-size: 36px; margin-bottom: 12px;
+    box-shadow: 0 8px 24px rgba(37,99,235,0.3);
+  }
+  .login-logo-title { font-size: 24px; font-weight: 800; color: var(--gray-900); }
+  .login-logo-sub { font-size: 14px; color: var(--gray-500); margin-top: 4px; }
+  .login-card {
+    width: 100%; max-width: 360px;
+    background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-md);
+    padding: 24px 20px;
+  }
+  .login-card h2 { font-size: 17px; font-weight: 700; margin-bottom: 20px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--gray-600); margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 12px 14px; font-size: 15px;
+    border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm);
+    background: var(--gray-50); color: var(--gray-900);
+    outline: none; transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  .field input:focus { border-color: var(--primary); background: #fff; }
+  .primary-btn {
+    width: 100%; padding: 14px; font-size: 16px; font-weight: 700;
+    border: none; border-radius: var(--radius-sm);
+    background: var(--primary); color: #fff; cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    margin-top: 4px;
+  }
+  .primary-btn:active { transform: scale(0.98); background: var(--primary-dark); }
+  .err-msg { color: var(--red); font-size: 13px; text-align: center; margin-top: 10px; min-height: 18px; }
+  .ok-msg { color: var(--green); font-size: 13px; text-align: center; margin-top: 10px; }
+  .link-row { text-align: center; margin-top: 16px; }
+  .link-btn { background: none; border: none; color: var(--primary); font-size: 14px; cursor: pointer; text-decoration: underline; }
+
+  /* ── Admin hint box ── */
+  .admin-hint {
+    width: 100%; max-width: 360px;
+    background: var(--primary-bg);
+    border: 1px solid var(--primary-light);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #1e40af;
+    line-height: 1.7;
+  }
+  .admin-hint strong { font-weight: 700; }
+
+  /* ── Tabs ── */
+  .tab-bar {
+    display: flex;
+    background: #fff; border-bottom: 1px solid var(--gray-200);
+    flex-shrink: 0;
+  }
+  .tab-item {
+    flex: 1; padding: 12px 8px; text-align: center; font-size: 14px; font-weight: 600;
+    color: var(--gray-400); cursor: pointer; border: none; background: none;
+    border-bottom: 2px solid transparent; transition: all 0.15s;
+  }
+  .tab-item.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  /* ── Coupon Header Card ── */
+  .coupon-header-card {
+    background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+    color: #fff; position: relative; overflow: hidden;
+  }
+  .coupon-header-card::after {
+    content: '⭐';
+    position: absolute; right: 16px; top: 50%;
+    transform: translateY(-50%); font-size: 60px; opacity: 0.2;
+  }
+  .coupon-main-count { font-size: 36px; font-weight: 800; letter-spacing: -1px; }
+  .coupon-main-label { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+  .progress-track {
+    background: rgba(255,255,255,0.3); border-radius: 99px; height: 8px; margin-top: 14px;
+  }
+  .progress-bar {
+    height: 100%; border-radius: 99px; background: #fff;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .progress-label { font-size: 12px; opacity: 0.85; margin-top: 6px; text-align: right; }
+
+  /* ── Stamp Grid ── */
+  .stamp-grid {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 16px;
+  }
+  .stamp-cell {
+    aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; font-size: 16px;
+    border: 1.5px dashed var(--gray-200); background: var(--gray-50);
+    transition: all 0.2s;
+  }
+  .stamp-cell.on {
+    background: var(--primary-light); border: 1.5px solid var(--primary);
+    animation: stamp-pop 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes stamp-pop { 0%{transform:scale(0.5)} 100%{transform:scale(1)} }
+
+  /* ── Request Button ── */
+  .req-btn {
+    width: 100%; padding: 16px; font-size: 16px; font-weight: 700;
+    border: 2px solid var(--primary); border-radius: var(--radius);
+    background: var(--primary-bg); color: #1e40af; cursor: pointer;
+    transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .req-btn:active { transform: scale(0.98); }
+  .req-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .req-btn.requested { background: var(--green-light); border-color: var(--green); color: #166534; }
+
+  /* ── Student Cards ── */
+  .student-card {
+    background: #fff; border-radius: var(--radius); padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .stu-name { font-size: 15px; font-weight: 700; color: var(--gray-900); }
+  .stu-meta { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+  .mini-track { height: 4px; background: var(--gray-100); border-radius: 99px; margin-top: 6px; }
+  .mini-fill { height: 100%; border-radius: 99px; background: var(--primary); transition: width 0.3s; }
+  .badge {
+    padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; flex-shrink: 0;
+  }
+  .badge-done { background: var(--green-light); color: #166534; }
+  .badge-num { background: var(--gray-100); color: var(--gray-600); }
+
+  /* ── Admin action buttons ── */
+  .act-btn {
+    padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    border: none; cursor: pointer; transition: all 0.1s;
+  }
+  .act-btn:active { transform: scale(0.95); }
+  .act-plus  { background: var(--primary-light); color: #1e40af; }
+  .act-minus { background: var(--gray-100); color: var(--gray-600); }
+  .act-reset { background: var(--red-light); color: var(--red); }
+  .act-grant { background: var(--primary); color: #fff; }
+  .act-deny  { background: var(--gray-100); color: var(--gray-600); }
+
+  /* ── Section label ── */
+  .section-label {
+    font-size: 12px; font-weight: 700; color: var(--gray-400);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;
+  }
+
+  /* ── Req card ── */
+  .req-card {
+    background: #fff; border-radius: var(--radius); padding: 14px 16px;
+    margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .req-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .req-btns { display: flex; gap: 8px; }
+  .req-btns button { flex: 1; padding: 10px; font-size: 14px; font-weight: 700; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+
+  /* ── Celebrate overlay ── */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .celebrate-box {
+    background: #fff; border-radius: 20px; padding: 32px 24px;
+    text-align: center; max-width: 300px; width: 100%;
+    animation: pop-in 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes pop-in { 0%{transform:scale(0.6);opacity:0} 100%{transform:scale(1);opacity:1} }
+  .cel-emoji { font-size: 56px; margin-bottom: 12px; }
+  .cel-title { font-size: 22px; font-weight: 800; color: var(--gray-900); margin-bottom: 6px; }
+  .cel-sub { font-size: 14px; color: var(--gray-500); margin-bottom: 20px; line-height: 1.6; }
+
+  /* ── Install banner ── */
+  .install-banner {
+    background: var(--primary-bg); border: 1px solid var(--primary-light);
+    border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .install-text { font-size: 13px; color: #1e40af; flex: 1; }
+  .install-btn {
+    padding: 7px 14px; background: var(--primary); color: #fff;
+    border: none; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .install-close { background: none; border: none; color: var(--gray-400); cursor: pointer; font-size: 16px; padding: 0; }
+  .empty-state { text-align: center; color: var(--gray-400); padding: 40px 0; font-size: 14px; }
+
+  @media (max-width: 380px) {
+    .stamp-grid { gap: 4px; }
+    .stamp-cell { font-size: 14px; border-radius: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- LOGIN -->
+  <div id="screen-login" class="screen active">
+    <div class="login-bg">
+      <div class="login-logo">
+        <div class="login-logo-icon">⭐</div>
+        <div class="login-logo-title">마더수학</div>
+        <div class="login-logo-sub">스탬프 쿠폰북</div>
+      </div>
+      <div class="login-card">
+        <h2>로그인</h2>
+        <div id="install-banner" class="install-banner" style="display:none">
+          <div class="install-text">📲 홈 화면에 추가하면 앱처럼 사용!</div>
+          <button class="install-btn" id="install-btn-action">설치</button>
+          <button class="install-close" onclick="document.getElementById('install-banner').style.display='none'">✕</button>
+        </div>
+        <div class="field">
+          <label>전화번호</label>
+          <input type="tel" id="login-phone" placeholder="010-0000-0000" maxlength="13" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>비밀번호 (4자리)</label>
+          <input type="password" id="login-pw" placeholder="0000" maxlength="4" inputmode="numeric">
+        </div>
+        <button class="primary-btn" onclick="doLogin()">로그인</button>
+        <div id="login-err" class="err-msg"></div>
+      </div>
+
+
+
+      <div class="link-row">
+        <button class="link-btn" onclick="showScreen('register')">처음이신가요? 학생 등록하기 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTER -->
+  <div id="screen-register" class="screen">
+    <div class="login-bg">
+      <div class="login-logo">
+        <div class="login-logo-icon">📝</div>
+        <div class="login-logo-title">학생 등록</div>
+        <div class="login-logo-sub">마더수학 쿠폰북</div>
+      </div>
+      <div class="login-card">
+        <h2>신규 학생 등록</h2>
+        <div class="field">
+          <label>이름</label>
+          <input type="text" id="reg-name" placeholder="홍길동">
+        </div>
+        <div class="field">
+          <label>전화번호 (아이디로 사용)</label>
+          <input type="tel" id="reg-phone" placeholder="010-0000-0000" maxlength="13" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>비밀번호 (숫자 4자리)</label>
+          <input type="password" id="reg-pw" placeholder="0000" maxlength="4" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>학년</label>
+          <input type="text" id="reg-grade" placeholder="예: 중2, 고1, 초6">
+        </div>
+        <button class="primary-btn" onclick="doRegister()">등록 완료</button>
+        <div id="reg-err" class="err-msg"></div>
+      </div>
+      <div class="link-row">
+        <button class="link-btn" onclick="showScreen('login')">← 로그인으로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENT -->
+  <div id="screen-student" class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-icon">⭐</div>
+        <div>
+          <div class="topbar-title" id="stu-name-bar">학생</div>
+          <div class="topbar-sub" id="stu-grade-bar">학년</div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">로그아웃</button>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-item active" id="tab-my" onclick="stuTab('my')">내 쿠폰북</button>
+      <button class="tab-item" id="tab-all" onclick="stuTab('all')">전체 현황</button>
+    </div>
+    <div class="scroll-content" id="stu-my-content">
+      <div class="coupon-header-card">
+        <div class="coupon-main-count" id="stu-count-big">0 / 40</div>
+        <div class="coupon-main-label">모은 스탬프</div>
+        <div class="progress-track">
+          <div class="progress-bar" id="stu-prog-bar" style="width:0%"></div>
+        </div>
+        <div class="progress-label" id="stu-prog-label">0% 달성</div>
+      </div>
+      <div class="stamp-grid" id="stu-stamp-grid"></div>
+      <button class="req-btn" id="stu-req-btn" onclick="requestCoupon()">
+        <span id="req-btn-icon">🙋</span>
+        <span id="req-btn-text">선생님께 쿠폰 요청하기</span>
+      </button>
+    </div>
+    <div class="scroll-content" id="stu-all-content" style="display:none">
+      <div class="section-label">전체 학생 현황</div>
+      <div id="stu-all-list"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="screen-admin" class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-icon">👩‍🏫</div>
+        <div>
+          <div class="topbar-title">관리자 모드</div>
+          <div class="topbar-sub">마더수학</div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">로그아웃</button>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-item active" id="adm-tab-req" onclick="admTab('req')">쿠폰 요청 <span id="req-badge"></span></button>
+      <button class="tab-item" id="adm-tab-all" onclick="admTab('all')">전체 학생</button>
+    </div>
+    <div class="scroll-content" id="adm-req-content">
+      <div class="section-label">쿠폰 요청 목록</div>
+      <div id="adm-req-list"></div>
+    </div>
+    <div class="scroll-content" id="adm-all-content" style="display:none">
+      <div class="section-label">학생 관리</div>
+      <div id="adm-all-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- CELEBRATE -->
+<div class="overlay hidden" id="cel-overlay">
+  <div class="celebrate-box">
+    <div class="cel-emoji">🎉</div>
+    <div class="cel-title" id="cel-name">축하합니다!</div>
+    <div class="cel-sub">쿠폰 40개를 모두 모았어요!<br>선생님 확인 후 새롭게 시작됩니다.</div>
+    <button class="primary-btn" onclick="closeCelebrate()">확인</button>
+  </div>
+</div>
+
+<script>
+const ADMIN_PHONE = '01068189192';
+const ADMIN_PW = '1419';
+const COLORS = [
+  {bg:'#dbeafe',tc:'#1e40af'},{bg:'#dcfce7',tc:'#166534'},
+  {bg:'#fef3c7',tc:'#92400e'},{bg:'#fce7f3',tc:'#9d174d'},
+  {bg:'#ede9fe',tc:'#5b21b6'},{bg:'#ffedd5',tc:'#c2410c'},
+  {bg:'#f0fdf4',tc:'#14532d'},{bg:'#fdf4ff',tc:'#7c3aed'}
+];
+
+let DB = { students: {}, requests: [] };
+let currentUser = null;
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+document.getElementById('install-btn-action').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+function loadDB() {
+  try { const r = localStorage.getItem('mother_math_db'); if (r) DB = JSON.parse(r); } catch(e) {}
+}
+function saveDB() {
+  try { localStorage.setItem('mother_math_db', JSON.stringify(DB)); } catch(e) {}
+}
+
+function fmtPhone(v) {
+  v = v.replace(/\D/g,'');
+  if (v.length <= 3) return v;
+  if (v.length <= 7) return v.slice(0,3)+'-'+v.slice(3);
+  return v.slice(0,3)+'-'+v.slice(3,7)+'-'+v.slice(7,11);
+}
+document.getElementById('login-phone').addEventListener('input', function(){ this.value = fmtPhone(this.value); });
+document.getElementById('reg-phone').addEventListener('input', function(){ this.value = fmtPhone(this.value); });
+document.getElementById('login-pw').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+function doLogin() {
+  loadDB();
+  const phone = document.getElementById('login-phone').value.trim();
+  const pw    = document.getElementById('login-pw').value.trim();
+  const err   = document.getElementById('login-err');
+  err.textContent = '';
+  if (phone === ADMIN_PHONE && pw === ADMIN_PW) {
+    renderAdmin(); showScreen('admin'); return;
+  }
+  const raw = phone.replace(/\D/g,'');
+  const found = Object.values(DB.students).find(s => s.phone.replace(/\D/g,'') === raw && s.pw === pw);
+  if (found) { currentUser = found; renderStudentMy(); showScreen('student'); }
+  else { err.textContent = '전화번호 또는 비밀번호가 맞지 않습니다.'; }
+}
+
+function doRegister() {
+  loadDB();
+  const name  = document.getElementById('reg-name').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const pw    = document.getElementById('reg-pw').value.trim();
+  const grade = document.getElementById('reg-grade').value.trim();
+  const err   = document.getElementById('reg-err');
+  err.className = 'err-msg'; err.textContent = '';
+  if (!name||!phone||!pw||!grade) { err.textContent='모든 항목을 입력해주세요.'; return; }
+  if (pw.length !== 4 || isNaN(pw)) { err.textContent='비밀번호는 숫자 4자리여야 합니다.'; return; }
+  const raw = phone.replace(/\D/g,'');
+  if (DB.students[raw]) { err.textContent='이미 등록된 전화번호입니다.'; return; }
+  DB.students[raw] = { id: raw, name, phone, pw, grade, stamps: 0, colorIdx: Object.keys(DB.students).length % COLORS.length };
+  saveDB();
+  err.className = 'ok-msg'; err.textContent = '✅ 등록 완료! 로그인해주세요.';
+  setTimeout(() => { showScreen('login'); err.textContent=''; err.className='err-msg'; }, 1500);
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('login-phone').value = '';
+  document.getElementById('login-pw').value = '';
+  document.getElementById('login-err').textContent = '';
+  showScreen('login');
+}
+
+/* ── STUDENT ── */
+function renderStudentMy() {
+  loadDB();
+  currentUser = DB.students[currentUser.id] || currentUser;
+  const s = currentUser;
+  document.getElementById('stu-name-bar').textContent = s.name + ' 학생';
+  document.getElementById('stu-grade-bar').textContent = s.grade;
+  document.getElementById('stu-count-big').textContent = s.stamps + ' / 40';
+  const pct = Math.round(s.stamps / 40 * 100);
+  document.getElementById('stu-prog-bar').style.width = pct + '%';
+  document.getElementById('stu-prog-label').textContent = pct + '% 달성';
+  const grid = document.getElementById('stu-stamp-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 40; i++) {
+    const d = document.createElement('div');
+    d.className = 'stamp-cell' + (i < s.stamps ? ' on' : '');
+    d.textContent = i < s.stamps ? '⭐' : '';
+    grid.appendChild(d);
+  }
+  const alreadyReq = DB.requests.some(r => r.studentId === s.id && !r.granted);
+  const done = s.stamps >= 40;
+  const btn = document.getElementById('stu-req-btn');
+  btn.disabled = done || alreadyReq;
+  btn.className = 'req-btn' + (alreadyReq ? ' requested' : '');
+  document.getElementById('req-btn-icon').textContent = alreadyReq ? '✅' : (done ? '🎉' : '🙋');
+  document.getElementById('req-btn-text').textContent =
+    done ? '40개 완성! 선생님께 확인 받으세요' :
+    alreadyReq ? '요청 완료 · 선생님 확인 중' : '선생님께 쿠폰 요청하기';
+}
+
+function renderStudentAll() {
+  loadDB();
+  const list = document.getElementById('stu-all-list');
+  const all = Object.values(DB.students).sort((a,b) => b.stamps - a.stamps);
+  if (!all.length) { list.innerHTML = '<div class="empty-state">등록된 학생이 없습니다.</div>'; return; }
+  list.innerHTML = '';
+  all.forEach((s, i) => {
+    const c = COLORS[s.colorIdx % COLORS.length];
+    const done = s.stamps >= 40;
+    const div = document.createElement('div');
+    div.className = 'student-card';
+    div.innerHTML = `
+      <div class="avatar" style="background:${c.bg};color:${c.tc}">${s.name.slice(0,2)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="stu-name">${i+1}위 · ${s.name} <span style="font-size:12px;color:#9ca3af;font-weight:400">${s.grade}</span></div>
+        <div class="stu-meta">${s.stamps} / 40 스탬프</div>
+        <div class="mini-track"><div class="mini-fill" style="width:${s.stamps/40*100}%;background:${done?'#16a34a':'#2563eb'}"></div></div>
+      </div>
+      <span class="badge ${done?'badge-done':'badge-num'}">${done?'완료!':s.stamps}</span>`;
+    list.appendChild(div);
+  });
+}
+
+function stuTab(tab) {
+  document.getElementById('stu-my-content').style.display  = tab==='my'  ? 'block' : 'none';
+  document.getElementById('stu-all-content').style.display = tab==='all' ? 'block' : 'none';
+  document.getElementById('tab-my').className  = 'tab-item' + (tab==='my'  ? ' active' : '');
+  document.getElementById('tab-all').className = 'tab-item' + (tab==='all' ? ' active' : '');
+  if (tab === 'all') renderStudentAll();
+}
+
+function requestCoupon() {
+  if (!currentUser) return;
+  loadDB();
+  DB.requests.push({ id: 'req_'+Date.now(), studentId: currentUser.id, ts: Date.now(), granted: false });
+  saveDB(); renderStudentMy();
+}
+
+/* ── ADMIN ── */
+function renderAdmin() { loadDB(); renderAdminReqs(); renderAdminAll(); }
+
+function renderAdminReqs() {
+  loadDB();
+  const wrap = document.getElementById('adm-req-list');
+  const reqs = DB.requests.filter(r => !r.granted);
+  document.getElementById('req-badge').textContent = reqs.length > 0 ? ` (${reqs.length})` : '';
+  if (!reqs.length) { wrap.innerHTML = '<div class="empty-state">현재 쿠폰 요청이 없습니다 🎉</div>'; return; }
+  wrap.innerHTML = '';
+  reqs.forEach(r => {
+    const s = DB.students[r.studentId];
+    if (!s) return;
+    const c = COLORS[s.colorIdx % COLORS.length];
+    const div = document.createElement('div');
+    div.className = 'req-card';
+    div.innerHTML = `
+      <div class="req-top">
+        <div class="avatar" style="background:${c.bg};color:${c.tc}">${s.name.slice(0,2)}</div>
+        <div style="flex:1">
+          <div class="stu-name">${s.name}</div>
+          <div class="stu-meta">${s.grade} · 현재 ${s.stamps}개 보유</div>
+        </div>
+      </div>
+      <div class="req-btns">
+        <button class="act-grant" style="background:#2563eb;color:#fff;border-radius:8px;" onclick="grantCoupon('${r.id}','${s.id}')">✅ 쿠폰 지급</button>
+        <button class="act-deny" style="background:#f3f4f6;color:#4b5563;border-radius:8px;" onclick="denyReq('${r.id}')">✕ 거절</button>
+      </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function renderAdminAll() {
+  loadDB();
+  const wrap = document.getElementById('adm-all-list');
+  const all = Object.values(DB.students).sort((a,b) => b.stamps - a.stamps);
+  if (!all.length) { wrap.innerHTML = '<div class="empty-state">등록된 학생이 없습니다.</div>'; return; }
+  wrap.innerHTML = '';
+  all.forEach(s => {
+    const c = COLORS[s.colorIdx % COLORS.length];
+    const done = s.stamps >= 40;
+    const div = document.createElement('div');
+    div.className = 'student-card';
+    div.innerHTML = `
+      <div class="avatar" style="background:${c.bg};color:${c.tc}">${s.name.slice(0,2)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="stu-name">${s.name} <span style="font-size:12px;color:#9ca3af;font-weight:400">${s.grade}</span></div>
+        <div class="stu-meta">${s.stamps}/40 · ${s.phone}</div>
+        <div class="mini-track"><div class="mini-fill" style="width:${s.stamps/40*100}%;background:${done?'#16a34a':'#2563eb'}"></div></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        ${done
+          ? `<button class="act-btn act-reset" onclick="adminReset('${s.id}')">리셋</button>`
+          : `<button class="act-btn act-plus"  onclick="adminGive('${s.id}')">+1</button>`
+        }
+        <button class="act-btn act-minus" onclick="adminMinus('${s.id}')">−1</button>
+      </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function admTab(tab) {
+  document.getElementById('adm-req-content').style.display = tab==='req' ? 'block' : 'none';
+  document.getElementById('adm-all-content').style.display = tab==='all' ? 'block' : 'none';
+  document.getElementById('adm-tab-req').className = 'tab-item' + (tab==='req' ? ' active' : '');
+  document.getElementById('adm-tab-all').className = 'tab-item' + (tab==='all' ? ' active' : '');
+}
+
+function grantCoupon(reqId, sid) {
+  loadDB();
+  const s = DB.students[sid];
+  if (!s || s.stamps >= 40) return;
+  s.stamps = Math.min(40, s.stamps + 1);
+  DB.requests = DB.requests.map(r => r.id === reqId ? {...r, granted: true} : r);
+  saveDB(); renderAdminReqs(); renderAdminAll();
+  if (s.stamps >= 40) showCelebrate(s.name);
+}
+
+function denyReq(reqId) {
+  loadDB();
+  DB.requests = DB.requests.map(r => r.id === reqId ? {...r, granted: true} : r);
+  saveDB(); renderAdminReqs();
+}
+
+function adminGive(sid) {
+  loadDB();
+  const s = DB.students[sid];
+  if (!s || s.stamps >= 40) return;
+  s.stamps++; saveDB(); renderAdminAll();
+  if (s.stamps >= 40) showCelebrate(s.name);
+}
+
+function adminMinus(sid) {
+  loadDB();
+  const s = DB.students[sid];
+  if (!s || s.stamps <= 0) return;
+  s.stamps--; saveDB(); renderAdminAll();
+}
+
+function adminReset(sid) {
+  loadDB();
+  const s = DB.students[sid];
+  if (!s) return;
+  if (confirm(s.name + ' 학생의 쿠폰을 리셋할까요?')) {
+    s.stamps = 0; saveDB(); renderAdminAll();
+  }
+}
+
+function showCelebrate(name) {
+  document.getElementById('cel-name').textContent = name + ' 학생 축하합니다! 🎊';
+  document.getElementById('cel-overlay').classList.remove('hidden');
+}
+function closeCelebrate() {
+  document.getElementById('cel-overlay').classList.add('hidden');
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+
+loadDB();
+</script>
+</body>
+</html>
